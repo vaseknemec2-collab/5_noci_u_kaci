@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>5 nocí u Kači</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <main id="game-wrapper">
+    <div id="scene">
+      <!-- 1. POHLED V POKOJI -->
+      <div id="camera-view">
+        <img id="room-bg" src="assets/Room.png" alt="Pokoj" draggable="false" />
+
+        <button class="hotspot" data-target="closet" style="left: 4%; top: 18%; width: 7%; height: 48%;" aria-label="Skříň"></button>
+        <button class="hotspot" data-target="book" style="left: 17%; top: 34%; width: 8%; height: 8%;" aria-label="Kniha"></button>
+        <button class="hotspot" data-target="marshmallows" style="left: 29%; top: 34%; width: 5%; height: 8%;" aria-label="Marshmallows"></button>
+        <button class="hotspot" data-target="window" style="left: 35%; top: 12%; width: 30%; height: 24%;" aria-label="Okno"></button>
+        <!-- Tlačítko vedle okna pro zavření/otevření okna z pokoje -->
+      <button id="window-door-btn" class="hidden" type="button">ZAVŘÍT OKNO</button>
+        <button class="hotspot" data-target="radiator" style="left: 41%; top: 37%; width: 18%; height: 9%;" aria-label="Topení"></button>
+        <button class="hotspot" data-target="pentagram" style="left: 37%; top: 53%; width: 26%; height: 32%;" aria-label="Pentagram"></button>
+        <button class="hotspot" data-target="lamp" style="left: 72%; top: 24%; width: 6%; height: 14%;" aria-label="Lampička"></button>
+        <button class="hotspot" data-target="bed" style="left: 79%; top: 30%; width: 15%; height: 44%;" aria-label="Postel"></button>
+      </div>
+
+      <!-- 2. POHLED Z OKNA (skrytý, dokud na okno neklikneš) -->
+      <div id="window-view" class="hidden">
+        <!-- Zde pak vložíš <img> s lesem, zatím tu je testovací vizualizace -->
+        <div id="forest-stage">
+          <div id="forest-placeholder"></div>
+        </div>
+        <div id="window-controls">
+          <span class="hint-text">[POSLOUCHEJ] • Drž [SHIFT] pro baterku</span>
+          <button id="close-window-btn">ZAVŘÍT OKNO (ESC)</button>
+        </div>
+      </div>
+
+      <!-- Vrstva pro tmu v pokoji -->
+      <div id="darkness-overlay"></div>
+
+      <!-- HUD zůstává pevně na obrazovce -->
+      <div id="hud">
+        <div class="hud-top">
+          <span id="night-label">Noc 1</span>
+          <span id="clock-label">00:00</span>
+        </div>
+
+        <div id="energy-hud">
+          <div class="energy-header">
+            <span>ENERGIE</span>
+            <span id="energy-label">100%</span>
+          </div>
+          <div id="energy-bar"></div>
+        </div>
+      </div>
+
+      <!-- Dialog zůstává pevně dole -->
+      <div id="dialogue-box" class="hidden"></div>
+
+      <!-- Obrazovka konce hry / Jumpscare -->
+      <div id="end-screen" class="hidden">
+        <div id="jumpscare-visual">👁️👄👁️</div>
+        <h2 id="end-title">KONEC HRY</h2>
+        <p id="end-subtitle">Něco se dostalo dovnitř.</p>
+        <button id="restart-btn">HRÁT ZNOVU</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>

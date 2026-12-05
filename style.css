@@ -1,0 +1,331 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body {
+  background-color: #07050a;
+  color: #e6dfec;
+  font-family: monospace;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#game-wrapper {
+  width: min(100vw, calc(100vh * (16 / 9)));
+  aspect-ratio: 16 / 9;
+  position: relative;
+}
+
+#scene {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+#camera-view {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  transform-origin: center center;
+  will-change: transform;
+}
+
+#room-bg {
+  width: 100%;
+  height: 100%;
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.hotspot {
+  position: absolute;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  z-index: 5;
+}
+
+#darkness-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0);
+  pointer-events: none;
+  transition: background 0.25s ease;
+  z-index: 4;
+}
+
+#darkness-overlay.lights-off {
+  background: rgba(3, 2, 8, 0.55);
+}
+
+#hud {
+  position: absolute;
+  inset: 3%;
+  font-size: clamp(14px, 2vw, 24px);
+  text-shadow: 2px 2px 0 #000;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.hud-top {
+  display: flex;
+  justify-content: space-between;
+}
+
+#energy-hud {
+  position: absolute;
+  top: 38px;
+  right: 0;
+  left: auto;
+  bottom: auto;
+  width: min(196px, 33%);
+  background: #0a0710;
+  border: 3px solid #cbb8dc;
+  box-shadow:
+    inset 0 0 0 2px #261833,
+    4px 4px 0 #000000;
+  padding: 6px 8px;
+  font-family: "Courier New", Courier, monospace;
+  font-weight: bold;
+  letter-spacing: 1px;
+  font-size: clamp(11px, 1.3vw, 15px);
+  image-rendering: pixelated;
+}
+
+.energy-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+  color: #f3ecfa;
+  text-shadow: 2px 2px 0 #000000;
+}
+
+#energy-bar {
+  width: 100%;
+  height: 14px;
+  background: #171021;
+  border: 2px solid #8a73a1;
+  padding: 2px;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 2px;
+}
+
+.energy-segment {
+  background: #35d07f;
+  box-shadow: inset -2px -2px 0 rgba(0, 0, 0, 0.35);
+  transition: opacity 0.08s steps(1);
+}
+
+.energy-segment.off {
+  opacity: 0;
+}
+
+#energy-hud.mid .energy-segment {
+  background: #f0b429;
+}
+
+#energy-hud.low {
+  border-color: #ff3b5c;
+  animation: fnafBlink 0.7s steps(2, end) infinite;
+}
+
+#energy-hud.low .energy-header {
+  color: #ff5c77;
+}
+
+#energy-hud.low .energy-segment {
+  background: #ff2e4c;
+}
+
+@keyframes fnafBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
+}
+
+#dialogue-box {
+  position: absolute;
+  bottom: 4%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 84%;
+  padding: 2% 3%;
+  background: rgba(12, 8, 18, 0.9);
+  border: 2px solid #593b6b;
+  font-size: clamp(12px, 1.6vw, 18px);
+  line-height: 1.4;
+  text-align: center;
+  z-index: 10;
+}
+
+#dialogue-box.hidden {
+  display: none;
+}
+
+/* --- POHLED Z OKNA --- */
+#window-view {
+  position: absolute;
+  inset: 0;
+  background: #000000;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+#window-view.hidden {
+  display: none;
+}
+
+#forest-stage {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0; /* Ve tmě není nic vidět */
+  transition: opacity 0.08s ease;
+}
+
+/* Když držíš SHIFT, les se rozsvítí */
+#window-view.flashlight-on #forest-stage {
+  opacity: 1;
+}
+
+#forest-placeholder {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: clamp(16px, 2.5vw, 28px);
+  text-align: center;
+  padding: 20px;
+  background: radial-gradient(circle at center, #1b2e1e 0%, #050a06 75%);
+  color: #88b08e;
+}
+
+#forest-placeholder.has-figure {
+  background: radial-gradient(circle at center, #381822 0%, #080305 75%);
+  color: #ff6b81;
+}
+
+#window-controls {
+  position: absolute;
+  bottom: 4%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 8;
+}
+
+.hint-text {
+  background: rgba(0, 0, 0, 0.75);
+  padding: 4px 10px;
+  border: 1px solid #444;
+  font-size: clamp(11px, 1.4vw, 15px);
+  color: #aaa;
+}
+
+#close-window-btn, #restart-btn {
+  background: #140d1f;
+  color: #f3ecfa;
+  border: 3px solid #cbb8dc;
+  padding: 8px 18px;
+  font-family: "Courier New", Courier, monospace;
+  font-weight: bold;
+  font-size: clamp(13px, 1.6vw, 18px);
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000;
+}
+
+#close-window-btn:hover, #restart-btn:hover {
+  background: #2b1c42;
+}
+
+/* --- KONEC HRY A JUMPSCARE --- */
+#end-screen {
+  position: absolute;
+  inset: 0;
+  background: rgba(5, 2, 8, 0.95);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  text-align: center;
+}
+
+#end-screen.hidden {
+  display: none;
+}
+
+#jumpscare-visual {
+  font-size: clamp(48px, 10vw, 110px);
+  animation: shake 0.1s infinite;
+}
+
+#end-screen.win #jumpscare-visual {
+  animation: none;
+}
+
+#end-title {
+  font-size: clamp(24px, 4vw, 42px);
+  color: #ff3b5c;
+  text-shadow: 3px 3px 0 #000;
+}
+
+#end-screen.win #end-title {
+  color: #35d07f;
+}
+
+@keyframes shake {
+  0% { transform: translate(3px, 2px) rotate(0deg); }
+  25% { transform: translate(-4px, -3px) rotate(-2deg); }
+  50% { transform: translate(-2px, 4px) rotate(2deg); }
+  75% { transform: translate(4px, -2px) rotate(-1deg); }
+  100% { transform: translate(-3px, 1px) rotate(1deg); }
+}
+
+#window-door-btn {
+  position: absolute;
+  top: 16%;
+  left: 66.5%;
+  transform: translateY(-50%);
+  z-index: 8;
+  background: #140d1f;
+  color: #f3ecfa;
+  border: 2px solid #cbb8dc;
+  padding: 5px 10px;
+  font-family: "Courier New", Courier, monospace;
+  font-weight: bold;
+  font-size: clamp(10px, 1.2vw, 14px);
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #000000;
+}
+
+#window-door-btn:hover {
+  background: #2b1c42;
+}
+
+#window-door-btn.closed {
+  border-color: #ff9f43;
+  color: #ffd09b;
+}
+
+#window-door-btn.hidden {
+  display: none;
+}
