@@ -1,9 +1,11 @@
 const gameState = {
-  night: 1,
+  night: Math.max(1, parseInt(new URLSearchParams(location.search).get('night'), 10) || 1), // ?night=2 pro testování
   startHour: 22,
   hour: 22,
   targetHour: 3, // Vyhráváš, když odbije 03:00
   energy: 100,
+  hunger: 100,
+  isEating: false, // drží hráč marshmallows?
   lampOn: false,
   isAtWindow: false,
   windowClosed: false,
@@ -25,9 +27,14 @@ const nightLabel = document.getElementById('night-label');
 const energyHud = document.getElementById('energy-hud');
 const energyLabel = document.getElementById('energy-label');
 const energyBar = document.getElementById('energy-bar');
+const hungerHud = document.getElementById('hunger-hud');
+const hungerLabel = document.getElementById('hunger-label');
+const hungerBar = document.getElementById('hunger-bar');
 const dialogueBox = document.getElementById('dialogue-box');
 const darknessOverlay = document.getElementById('darkness-overlay');
 const hotspots = document.querySelectorAll('.hotspot');
+const manualModal = document.getElementById('manual-modal');
+const manualCloseBtn = document.getElementById('manual-close-btn');
 
 const endScreen = document.getElementById('end-screen');
 const jumpscareVisual = document.getElementById('jumpscare-visual');
@@ -35,12 +42,23 @@ const endTitle = document.getElementById('end-title');
 const endSubtitle = document.getElementById('end-subtitle');
 const restartBtn = document.getElementById('restart-btn');
 
+// Nápovědy se ukazují jen úplně poprvé (pamatuje si je prohlížeč)
+const HINT_KEY = 'noci_u_kaci_hints_v1';
+const seenHints = (() => {
+  try { return JSON.parse(localStorage.getItem(HINT_KEY) || '{}'); } catch (e) { return {}; }
+})();
+function markHintSeen(id) {
+  seenHints[id] = true;
+  try { localStorage.setItem(HINT_KEY, JSON.stringify(seenHints)); } catch (e) {}
+}
+
 const HOUR_DURATION_MS = 60000; // 1 herní hodina = 60 sekund v realitě
 const ESC_CLOSE_GRACE_MS = 5000;
 
 let dialogueTimeout = null;
 let breathingTimeout = null;
 let dangerDeadlineTimeout = null;
+let dangerDeadlineActive = false; // běží už odpočet smrti u okna?
 let windowCycleTimeout = null;
 
 // --- NASTAVENÍ OBTÍŽNOSTI PODLE HODINY ---
@@ -49,38 +67,38 @@ function getHourDifficulty() {
     case 22:
       return {
         cycleMs: 9000,
-        dangerChance: 0.16,
-        dangerLimitMs: 11500,
-        openRollDangerChance: 0.15
+        dangerChance: 0.08,
+        dangerLimitMs: 14000,
+        openRollDangerChance: 0.08
       };
     case 23:
       return {
         cycleMs: 7800,
-        dangerChance: 0.24,
-        dangerLimitMs: 10500,
-        openRollDangerChance: 0.20
+        dangerChance: 0.12,
+        dangerLimitMs: 13000,
+        openRollDangerChance: 0.10
       };
     case 0:
       return {
         cycleMs: 6500,
-        dangerChance: 0.34,
-        dangerLimitMs: 9500,
-        openRollDangerChance: 0.25
+        dangerChance: 0.18,
+        dangerLimitMs: 12000,
+        openRollDangerChance: 0.14
       };
     case 1:
       return {
         cycleMs: 5200,
-        dangerChance: 0.45,
-        dangerLimitMs: 8500,
-        openRollDangerChance: 0.30
+        dangerChance: 0.24,
+        dangerLimitMs: 11000,
+        openRollDangerChance: 0.18
       };
     case 2:
     default:
       return {
         cycleMs: 4000,
-        dangerChance: 0.58,
-        dangerLimitMs: 7200,
-        openRollDangerChance: 0.38
+        dangerChance: 0.30,
+        dangerLimitMs: 10000,
+        openRollDangerChance: 0.22
       };
   }
 }
@@ -183,6 +201,17 @@ if (energyBar) {
   }
 }
 
+const hungerSegmentElements = [];
+if (hungerBar) {
+  hungerBar.innerHTML = '';
+  for (let i = 0; i < ENERGY_SEGMENTS; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'energy-segment';
+    hungerBar.appendChild(seg);
+    hungerSegmentElements.push(seg);
+  }
+}
+
 function showMessage(text, duration = 3000) {
   dialogueBox.textContent = text;
   dialogueBox.classList.remove('hidden');
@@ -213,6 +242,17 @@ function updateEnergyUI() {
   }
 }
 
+function updateHungerUI() {
+  const clamped = Math.max(0, Math.min(100, gameState.hunger));
+  const activeSegments = Math.ceil((clamped / 100) * ENERGY_SEGMENTS);
+
+  hungerLabel.textContent = `${Math.ceil(clamped)}%`;
+  hungerSegmentElements.forEach((seg, index) => {
+    seg.classList.toggle('off', index >= activeSegments);
+  });
+  hungerHud.classList.toggle('low', clamped <= 25);
+}
+
 function updateWindowUI() {
   if (!windowDoorBtn) return;
   windowDoorBtn.classList.toggle(
@@ -223,9 +263,14 @@ function updateWindowUI() {
   windowDoorBtn.textContent = gameState.windowClosed ? 'OTEVŘÍT OKNO' : 'ZAVŘÍT OKNO';
 }
 
+function clearDangerDeadline() {
+  clearTimeout(dangerDeadlineTimeout);
+  dangerDeadlineActive = false;
+}
+
 function clearWindowTimers() {
   clearTimeout(breathingTimeout);
-  clearTimeout(dangerDeadlineTimeout);
+  clearDangerDeadline();
   clearTimeout(windowCycleTimeout);
 }
 
@@ -247,7 +292,9 @@ function syncForestVisual() {
 
 function armDangerDeadline(limitMs, failMessage) {
   clearTimeout(dangerDeadlineTimeout);
+  dangerDeadlineActive = true;
   dangerDeadlineTimeout = setTimeout(() => {
+    dangerDeadlineActive = false;
     if (
       !gameState.windowClosed &&
       gameState.windowState === 'at_window' &&
@@ -264,7 +311,11 @@ function scheduleBreathingIfViewing() {
   if (gameState.isAtWindow && gameState.windowState === 'at_window' && !gameState.windowClosed) {
     breathingTimeout = setTimeout(() => {
       if (gameState.isAtWindow && gameState.windowState === 'at_window' && !gameState.isGameOver) {
-        playBreathingSound();
+        playBreathingSound(); // zazní jen jednou, nikdy se neopakuje
+        if (!seenHints.breath) {
+          markHintSeen('breath');
+          showMessage('Slyšíš to? Něco je u okna. Zavři ho: ESC a pak tlačítko vedle okna!', 6500);
+        }
       }
     }, 350);
   }
@@ -326,7 +377,7 @@ function setWindowClosed(closed) {
 
   if (closed) {
     gameState.pendingWindowClose = false;
-    clearTimeout(dangerDeadlineTimeout);
+    clearDangerDeadline();
     clearTimeout(breathingTimeout);
     gameState.windowState = 'empty';
     syncForestVisual();
@@ -403,7 +454,9 @@ async function openWindow() {
   dialogueBox.classList.add('hidden');
 
   const { openRollDangerChance } = getHourDifficulty();
-  if (gameState.windowState === 'empty' && Math.random() < openRollDangerChance) {
+  // Úplně poprvé se příšera objeví vždy, aby hráč uslyšel, jak zní nebezpečí
+  const forceFirstScare = !seenHints.breath && gameState.windowState !== 'at_window';
+  if (forceFirstScare || (gameState.windowState === 'empty' && Math.random() < openRollDangerChance)) {
     setWindowState('at_window');
   } else {
     syncForestVisual();
@@ -423,11 +476,18 @@ function exitWindowView(fromEscape = false) {
 
   if (fromEscape && hadDangerAtWindow && !gameState.windowClosed) {
     gameState.pendingWindowClose = true;
-    showMessage('Rychle zavři okno tlačítkem vedle okna!', 4000);
-    armDangerDeadline(
-      ESC_CLOSE_GRACE_MS,
-      'Nestihl jsi zavřít okno včas poté, co bylo u okna nebezpečí!'
-    );
+    if (!seenHints.closeBtn) {
+      markHintSeen('closeBtn');
+      showMessage('Rychle zavři okno tlačítkem vedle okna!', 4000);
+    }
+    // Odpočet už běží od chvíle, kdy se příšera objevila – nepřepisovat ho,
+    // jinak by šel donekonečna prodlužovat opakovaným otevíráním a zavíráním okna.
+    if (!dangerDeadlineActive) {
+      armDangerDeadline(
+        ESC_CLOSE_GRACE_MS,
+        'Nestihl jsi zavřít okno včas poté, co bylo u okna nebezpečí!'
+      );
+    }
   }
 }
 
@@ -460,6 +520,10 @@ if (windowDoorBtn) {
 }
 
 window.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && !manualModal.classList.contains('hidden')) {
+    closeManual();
+    return;
+  }
   if (e.key === 'Shift' && gameState.isAtWindow && !gameState.flashlightOn) {
     setFlashlightState(true);
   }
@@ -492,6 +556,12 @@ const hourInterval = setInterval(() => {
   scheduleNextWindowCycle();
 }, HOUR_DURATION_MS);
 
+// Hlad klesá až od 2. noci. Při držení marshmallows se postupně doplňuje.
+const HUNGER_START_NIGHT = 2;
+const HUNGER_DRAIN_PER_SEC = 0.5;   // 0.5 %/s = z plna na nulu za ~200 s
+const HUNGER_REFILL_PER_SEC = 15;   // 15 %/s = z nuly do plna za ~7 s držení
+let hungerWarned = false;
+
 const LAMP_DRAIN_PER_SEC = 2.5;
 const FLASHLIGHT_DRAIN_PER_SEC = 4.0;
 const WINDOW_CLOSED_DRAIN_PER_SEC = 1.5;
@@ -504,6 +574,23 @@ const energyInterval = setInterval(() => {
   lastTick = now;
 
   if (gameState.isGameOver || gameState.isWin) return;
+
+  // Hlad: při držení marshmallows se doplňuje, jinak klesá (od 2. noci)
+  if (gameState.isEating) {
+    gameState.hunger = Math.min(100, gameState.hunger + HUNGER_REFILL_PER_SEC * deltaSec);
+    if (gameState.hunger > 50) hungerWarned = false;
+  } else if (gameState.night >= HUNGER_START_NIGHT) {
+    gameState.hunger = Math.max(0, gameState.hunger - HUNGER_DRAIN_PER_SEC * deltaSec);
+  }
+  updateHungerUI();
+  if (!hungerWarned && gameState.night >= HUNGER_START_NIGHT && gameState.hunger <= 30) {
+    hungerWarned = true;
+    showMessage('Kručí ti v břiše… Drž marshmallows na stole.', 4000);
+  }
+  if (gameState.hunger <= 0) {
+    triggerGameOver('Dostal tě hlad dřív než to venku.', false);
+    return;
+  }
 
   let drainPerSec = 0;
   if (gameState.lampOn) drainPerSec += LAMP_DRAIN_PER_SEC;
@@ -524,11 +611,49 @@ const energyInterval = setInterval(() => {
   }
 }, 200);
 
+// --- MANUÁL (KNIHA NA STOLE) ---
+function openManual() {
+  manualModal.classList.remove('hidden');
+  dialogueBox.classList.add('hidden');
+}
+function closeManual() {
+  manualModal.classList.add('hidden');
+}
+manualCloseBtn.addEventListener('click', closeManual);
+
+// --- JÍDLO (drž marshmallows) ---
+function startEating() {
+  if (gameState.isGameOver || gameState.isWin || gameState.isAtWindow) return;
+  if (gameState.hunger >= 100) {
+    showMessage('Nemáš hlad.', 1500);
+    return;
+  }
+  gameState.isEating = true;
+  showMessage('Jíš marshmallows… (drž tlačítko)', 60000);
+}
+
+function stopEating() {
+  if (!gameState.isEating) return;
+  gameState.isEating = false;
+  clearTimeout(dialogueTimeout);
+  dialogueBox.classList.add('hidden');
+}
+
+const marshmallowSpot = document.querySelector('.hotspot[data-target="marshmallows"]');
+if (marshmallowSpot) {
+  marshmallowSpot.addEventListener('pointerdown', (e) => {
+    e.preventDefault();
+    startEating();
+  });
+}
+window.addEventListener('pointerup', stopEating);
+window.addEventListener('pointercancel', stopEating);
+window.addEventListener('blur', stopEating);
+
 // --- INTERAKCE V POKOJI ---
 const interactions = {
   closet: () => showMessage('Ve skříni je tma. Něco se uvnitř pohnulo?'),
-  book: () => showMessage('Otevřená kniha s návodem na rituál. Stránky jsou popsané tužkou.'),
-  marshmallows: () => showMessage('Miska s marshmallows. Ještě před hodinou to měl být jen nevinný večer.'),
+  book: () => openManual(),
   window: () => {
     if (gameState.windowClosed) {
       showMessage('Okno je zavřené – nejde se z něj kouknout.');
@@ -555,7 +680,7 @@ const interactions = {
 
 hotspots.forEach((spot) => {
   spot.addEventListener('click', () => {
-    if (gameState.isGameOver || gameState.isWin || gameState.isAtWindow) return;
+    if (gameState.isGameOver || gameState.isWin || gameState.isAtWindow || gameState.isEating) return;
     const target = spot.dataset.target;
     if (interactions[target]) {
       interactions[target]();
@@ -599,8 +724,9 @@ animateCamera();
 // Startovní stav
 setLampState(false);
 updateEnergyUI();
+updateHungerUI();
 updateWindowUI();
 updateClock();
 nightLabel.textContent = `Noc ${gameState.night}`;
 scheduleNextWindowCycle();
-showMessage('22:00 – Rituál se nepovedl. Vydrž do 03:00 a hlídej okno i energii.', 4000);
+showMessage('22:00 – Rituál se nepovedl. Vydrž do 03:00. Pravidla najdeš v knize na stole.', 5500);
