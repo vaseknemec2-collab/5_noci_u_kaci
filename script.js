@@ -1,5 +1,40 @@
+// --- POSTUP PO NOCÍCH (ukládá se v prohlížeči) ---
+const PROGRESS_KEY = 'noci_u_kaci_progress_v1';
+const MAX_NIGHT = 2; // kolik nocí je zatím hotových
+function loadSavedNight() {
+  try {
+    const n = parseInt(localStorage.getItem(PROGRESS_KEY), 10);
+    return n >= 1 && n <= MAX_NIGHT ? n : 1;
+  } catch (e) { return 1; }
+}
+function saveNight(n) {
+  try { localStorage.setItem(PROGRESS_KEY, String(n)); } catch (e) {}
+}
+// Energie (baterie) se mezi nocemi NEDOBÍJÍ: do další noci se přenáší, co ti zbylo.
+const ENERGY_KEY = 'noci_u_kaci_energy_v1';
+const ENERGY_MIN_START = 25; // aby další noc nebyla beznadějná; dej 0 pro úplně tvrdou verzi
+function loadStartEnergy(night) {
+  try {
+    const d = JSON.parse(localStorage.getItem(ENERGY_KEY) || 'null');
+    if (d && d.night === night && typeof d.energy === 'number') {
+      return Math.max(ENERGY_MIN_START, Math.min(100, d.energy));
+    }
+  } catch (e) {}
+  return 100;
+}
+function saveStartEnergy(night, energy) {
+  try { localStorage.setItem(ENERGY_KEY, JSON.stringify({ night, energy: Math.round(energy) })); } catch (e) {}
+}
+
+function goToNight(n) {
+  saveNight(n);
+  // když je v adrese ?night=..., přepíšeme ji, jinak by se hra vracela na původní noc
+  if (new URLSearchParams(location.search).has('night')) location.search = '?night=' + n;
+  else location.reload();
+}
+
 const gameState = {
-  night: Math.max(1, parseInt(new URLSearchParams(location.search).get('night'), 10) || 1), // ?night=2 pro testování
+  night: Math.min(MAX_NIGHT, Math.max(1, parseInt(new URLSearchParams(location.search).get('night'), 10) || loadSavedNight())), // ?night=2 pro testování
   startHour: 22,
   hour: 22,
   targetHour: 3, // Vyhráváš, když odbije 03:00
@@ -15,6 +50,7 @@ const gameState = {
   isGameOver: false,
   isWin: false
 };
+gameState.energy = loadStartEnergy(gameState.night); // přenesená energie z minulé noci
 
 const scene = document.getElementById('scene');
 const cameraView = document.getElementById('camera-view');
@@ -38,6 +74,8 @@ const manualCloseBtn = document.getElementById('manual-close-btn');
 
 const endScreen = document.getElementById('end-screen');
 const jumpscareVisual = document.getElementById('jumpscare-visual');
+const jumpscareImg = document.getElementById('jumpscare-img');
+const JUMPSCARE_IMAGE_MS = 1500; // jak dlouho je jumpscare obrázek přes celou obrazovku
 const endTitle = document.getElementById('end-title');
 const endSubtitle = document.getElementById('end-subtitle');
 const restartBtn = document.getElementById('restart-btn');
@@ -62,7 +100,28 @@ let dangerDeadlineActive = false; // běží už odpočet smrti u okna?
 let windowCycleTimeout = null;
 
 // --- NASTAVENÍ OBTÍŽNOSTI PODLE HODINY ---
+// Úprava obtížnosti podle noci (1 = základ). Nové noci přidej sem.
+const NIGHT_MODS = {
+  1: { chance: 1.0,  limit: 1.0,  cycle: 1.0 },
+  2: { chance: 1.25, limit: 0.95, cycle: 1.0 }
+};
+const NIGHT_INTRO = {
+  1: '22:00 – Rituál se nepovedl. Vydrž do 03:00. Pravidla najdeš v knize na stole.',
+  2: 'Noc 2 – Máš hlad. Drž marshmallows na stole, dokud se nenajíš. A hlídej okno.'
+};
+
 function getHourDifficulty() {
+  const b = baseHourDifficulty();
+  const m = NIGHT_MODS[gameState.night] || NIGHT_MODS[MAX_NIGHT];
+  return {
+    cycleMs: Math.round(b.cycleMs * m.cycle),
+    dangerChance: Math.min(0.9, b.dangerChance * m.chance),
+    dangerLimitMs: Math.round(b.dangerLimitMs * m.limit),
+    openRollDangerChance: Math.min(0.9, b.openRollDangerChance * m.chance)
+  };
+}
+
+function baseHourDifficulty() {
   switch (gameState.hour) {
     case 22:
       return {
@@ -409,8 +468,15 @@ function triggerGameOver(reason, isJumpscare = true) {
 
   if (isJumpscare) {
     playJumpscareSound();
-    jumpscareVisual.textContent = '💀';
+    jumpscareVisual.textContent = '';
+    jumpscareImg.classList.remove('hidden');
+    endScreen.classList.add('scare');
+    setTimeout(() => {
+      jumpscareImg.classList.add('hidden');
+      endScreen.classList.remove('scare');
+    }, JUMPSCARE_IMAGE_MS);
   } else {
+    jumpscareImg.classList.add('hidden');
     jumpscareVisual.textContent = '🕯️';
   }
 
@@ -429,10 +495,20 @@ function triggerWin() {
   setFlashlightState(false);
   updateWindowUI();
 
+  jumpscareImg.classList.add('hidden');
   jumpscareVisual.textContent = '🌅';
   endScreen.classList.add('win');
   endTitle.textContent = '03:00 – PŘEŽIL JSI';
-  endSubtitle.textContent = `Zvládl jsi noc ${gameState.night}.`;
+  if (gameState.night < MAX_NIGHT) {
+    saveNight(gameState.night + 1);
+    saveStartEnergy(gameState.night + 1, gameState.energy);
+    const carried = Math.max(ENERGY_MIN_START, Math.round(gameState.energy));
+    endSubtitle.textContent = `Zvládl jsi noc ${gameState.night}. Do další noci ti zbývá ${carried} % energie (nedobíjí se).`;
+    restartBtn.textContent = 'DALŠÍ NOC';
+  } else {
+    endSubtitle.textContent = `Zvládl jsi noc ${gameState.night}. Zatím jsi přežil všechny hotové noci.`;
+    restartBtn.textContent = 'HRÁT ZNOVU OD NOCI 1';
+  }
   endScreen.classList.remove('hidden');
 }
 
@@ -539,7 +615,12 @@ window.addEventListener('keyup', (e) => {
 });
 
 closeWindowBtn.addEventListener('click', () => exitWindowView(true));
-restartBtn.addEventListener('click', () => location.reload());
+restartBtn.addEventListener('click', () => {
+  if (gameState.isWin) {
+    if (gameState.night >= MAX_NIGHT) saveStartEnergy(1, 100); // nová hra = plná energie
+    goToNight(gameState.night < MAX_NIGHT ? gameState.night + 1 : 1);
+  } else location.reload(); // po smrti se opakuje stejná noc
+});
 
 // --- HERNÍ SMYČKY ---
 const hourInterval = setInterval(() => {
@@ -559,7 +640,8 @@ const hourInterval = setInterval(() => {
 // Hlad klesá až od 2. noci. Při držení marshmallows se postupně doplňuje.
 const HUNGER_START_NIGHT = 2;
 const HUNGER_DRAIN_PER_SEC = 0.5;   // 0.5 %/s = z plna na nulu za ~200 s
-const HUNGER_REFILL_PER_SEC = 15;   // 15 %/s = z nuly do plna za ~7 s držení
+const EAT_HOLD_MS = 5000;           // tolik sekund musíš držet marshmallows
+const EAT_RESTORE = 10;             // kolik % hladu to doplní (po celých 5 s držení)
 let hungerWarned = false;
 
 const LAMP_DRAIN_PER_SEC = 2.5;
@@ -576,10 +658,7 @@ const energyInterval = setInterval(() => {
   if (gameState.isGameOver || gameState.isWin) return;
 
   // Hlad: při držení marshmallows se doplňuje, jinak klesá (od 2. noci)
-  if (gameState.isEating) {
-    gameState.hunger = Math.min(100, gameState.hunger + HUNGER_REFILL_PER_SEC * deltaSec);
-    if (gameState.hunger > 50) hungerWarned = false;
-  } else if (gameState.night >= HUNGER_START_NIGHT) {
+  if (gameState.night >= HUNGER_START_NIGHT) {
     gameState.hunger = Math.max(0, gameState.hunger - HUNGER_DRAIN_PER_SEC * deltaSec);
   }
   updateHungerUI();
@@ -621,20 +700,71 @@ function closeManual() {
 }
 manualCloseBtn.addEventListener('click', closeManual);
 
-// --- JÍDLO (drž marshmallows) ---
-function startEating() {
+// --- JÍDLO (drž marshmallows 5 s, kolečko u myši se plní) ---
+const eatRing = document.createElement('div');
+eatRing.id = 'eat-ring';
+eatRing.innerHTML = '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18"/></svg>';
+document.body.appendChild(eatRing);
+const eatRingFg = eatRing.querySelector('.ring-fg');
+const RING_LEN = 2 * Math.PI * 18;
+eatRingFg.style.strokeDasharray = RING_LEN;
+
+let eatRaf = null;
+let eatCycleStart = 0;
+
+function moveEatRing(e) {
+  eatRing.style.left = (e.clientX + 30) + 'px';
+  eatRing.style.top = (e.clientY + 30) + 'px';
+}
+
+function setEatRing(p) {
+  eatRingFg.style.strokeDashoffset = RING_LEN * (1 - Math.max(0, Math.min(1, p)));
+}
+
+function eatTick() {
+  if (!gameState.isEating) return;
+  if (gameState.isGameOver || gameState.isWin || gameState.isAtWindow) {
+    stopEating();
+    return;
+  }
+  const p = (performance.now() - eatCycleStart) / EAT_HOLD_MS;
+  if (p >= 1) {
+    gameState.hunger = Math.min(100, gameState.hunger + EAT_RESTORE);
+    if (gameState.hunger > 50) hungerWarned = false;
+    updateHungerUI();
+    eatCycleStart = performance.now();
+    setEatRing(0);
+    if (gameState.hunger >= 100) {
+      stopEating();
+      showMessage('Jsi nasycený.', 1800);
+      return;
+    }
+  } else {
+    setEatRing(p);
+  }
+  eatRaf = requestAnimationFrame(eatTick);
+}
+
+function startEating(e) {
   if (gameState.isGameOver || gameState.isWin || gameState.isAtWindow) return;
   if (gameState.hunger >= 100) {
     showMessage('Nemáš hlad.', 1500);
     return;
   }
   gameState.isEating = true;
-  showMessage('Jíš marshmallows… (drž tlačítko)', 60000);
+  eatCycleStart = performance.now();
+  setEatRing(0);
+  moveEatRing(e);
+  eatRing.style.display = 'block';
+  showMessage('Jíš marshmallows… drž 5 sekund, než se kolečko naplní.', 60000);
+  eatRaf = requestAnimationFrame(eatTick);
 }
 
 function stopEating() {
   if (!gameState.isEating) return;
   gameState.isEating = false;
+  cancelAnimationFrame(eatRaf);
+  eatRing.style.display = 'none';
   clearTimeout(dialogueTimeout);
   dialogueBox.classList.add('hidden');
 }
@@ -643,9 +773,10 @@ const marshmallowSpot = document.querySelector('.hotspot[data-target="marshmallo
 if (marshmallowSpot) {
   marshmallowSpot.addEventListener('pointerdown', (e) => {
     e.preventDefault();
-    startEating();
+    startEating(e);
   });
 }
+window.addEventListener('pointermove', (e) => { if (gameState.isEating) moveEatRing(e); });
 window.addEventListener('pointerup', stopEating);
 window.addEventListener('pointercancel', stopEating);
 window.addEventListener('blur', stopEating);
@@ -729,4 +860,4 @@ updateWindowUI();
 updateClock();
 nightLabel.textContent = `Noc ${gameState.night}`;
 scheduleNextWindowCycle();
-showMessage('22:00 – Rituál se nepovedl. Vydrž do 03:00. Pravidla najdeš v knize na stole.', 5500);
+showMessage(NIGHT_INTRO[gameState.night] || NIGHT_INTRO[1], 6000);

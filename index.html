@@ -79,8 +79,8 @@
               <li><b>Slyšíš dech?</b> Něco je u okna. Zvuk zazní jen jednou a už se nezopakuje. Stiskni ESC a hned klikni na tlačítko <b>ZAVŘÍT OKNO</b> vedle okna. Máš jen pár sekund, v pozdějších hodinách méně.</li>
               <li><b>Kontroluj pravidelně:</b> varování přijde jen tehdy, když se u okna díváš. Čím víc se blíží 3:00, tím častěji se něco objeví.</li>
               <li><b>Baterka (drž SHIFT):</b> posvítí na les. Nikdy nesviť, když slyšíš, že je něco u okna, hra okamžitě skončí.</li>
-              <li><b>Energie:</b> baterka, lampička i zavřené okno ji spotřebovávají. Nejvíc baterka, pak lampička, nejméně zavřené okno. Když klesne na nulu, prohráváš. Zavřené okno otevřeš stejným tlačítkem.</li>
-              <li><b>Hlad:</b> od druhé noci pomalu klesá. Když klesne na nulu, prohráváš. Na stole jsou marshmallows: <b>drž na nich stisknuté tlačítko myši</b> a hlad se postupně doplňuje. Pusť, když chceš zase hlídat okno.</li>
+              <li><b>Energie:</b> baterka, lampička i zavřené okno ji spotřebovávají. Nejvíc baterka, pak lampička, nejméně zavřené okno. Když klesne na nulu, prohráváš. Zavřené okno otevřeš stejným tlačítkem. <b>Energie se mezi nocemi nedobíjí</b>, přenáší se do další noci.</li>
+              <li><b>Hlad:</b> od druhé noci pomalu klesá. Když klesne na nulu, prohráváš. Na stole jsou marshmallows: <b>drž na nich stisknuté tlačítko myši 5 sekund</b>, dokud se kolečko u myši nenaplní. Teprve pak se hlad doplní o 10 %. Když pustíš dřív, nezískáš nic. Při jídle nehlídáš okno.</li>
             </ul>
             <button id="manual-close-btn" type="button">ZAVŘÍT KNIHU (ESC)</button>
           </div>
@@ -88,6 +88,7 @@
 
         <!-- Obrazovka konce hry / Jumpscare -->
         <div id="end-screen" class="hidden">
+          <img id="jumpscare-img" class="hidden" src="assets/Michaela.png" alt="" draggable="false" />
           <div id="jumpscare-visual">👁️👄👁️</div>
           <h2 id="end-title">KONEC HRY</h2>
           <p id="end-subtitle">Něco se dostalo dovnitř.</p>

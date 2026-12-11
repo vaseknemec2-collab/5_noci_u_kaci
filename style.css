@@ -307,7 +307,54 @@ body {
   text-align: center;
 }
 
+#end-screen.scare {
+  background: #000;
+}
+
 #end-screen.hidden {
+  display: none;
+}
+
+#jumpscare-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  background: #000;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  /* ztmavení + kontrast, aby obličej vystupoval z tmy */
+  filter: brightness(0.55) contrast(1.4) saturate(1.2);
+  /* vinětace: okraje se ztrácejí do černé */
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 40%, transparent 82%);
+  mask-image: radial-gradient(ellipse at center, #000 40%, transparent 82%);
+  /* třes + rychlé přiblížení + záblesk/blikání světla */
+  animation:
+    shake 0.08s infinite,
+    scare-zoom 1.5s ease-in forwards,
+    scare-flicker 1.5s steps(1, end) forwards;
+  pointer-events: none;
+  z-index: 1;
+}
+
+@keyframes scare-zoom {
+  from { scale: 0.85; }
+  15%  { scale: 1.1; }
+  to   { scale: 1.4; }
+}
+
+@keyframes scare-flicker {
+  0%   { filter: brightness(2.6) contrast(1.6) saturate(1.4); }
+  6%   { filter: brightness(0.25) contrast(1.4) saturate(1.2); }
+  12%  { filter: brightness(1.8) contrast(1.5) saturate(1.4); }
+  18%  { filter: brightness(0.35) contrast(1.4) saturate(1.2); }
+  26%  { filter: brightness(1.2) contrast(1.4) saturate(1.3); }
+  34%  { filter: brightness(0.5) contrast(1.4) saturate(1.2); }
+  100% { filter: brightness(0.55) contrast(1.4) saturate(1.2); }
+}
+
+#jumpscare-img.hidden {
   display: none;
 }
 
@@ -450,4 +497,37 @@ body {
 
 #hunger-hud.low .energy-segment {
   background: #ff2e4c;
+}
+
+/* --- KOLEČKO PŘI JÍDLE --- */
+#eat-ring {
+  position: fixed;
+  display: none;
+  width: 52px;
+  height: 52px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 100;
+  filter: drop-shadow(2px 2px 0 #000);
+}
+
+#eat-ring svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+#eat-ring circle {
+  fill: rgba(10, 7, 16, 0.85);
+  stroke-width: 5;
+}
+
+#eat-ring .ring-bg {
+  stroke: #3a2a4a;
+}
+
+#eat-ring .ring-fg {
+  fill: none;
+  stroke: #ffb0c4;
+  stroke-dashoffset: 113.1;
 }
