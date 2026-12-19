@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>5 nocí u Kači</title>
+  <title>3 noci u Kači</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -14,6 +14,11 @@
         <!-- 1. POHLED V POKOJI (hýbe se myší) -->
         <div id="camera-view">
           <img id="room-bg" src="assets/Room.png" alt="Pokoj" draggable="false" />
+          <div id="bed-threat"><div id="bed-gap"><i class="eye"></i><i class="eye"></i></div></div>
+          <div id="bed-art"></div>
+          <div id="rad-glow"></div>
+          <div id="pent-art"></div>
+          <div id="pent-figure"><div class="pf-head"></div><div class="pf-body"></div><i class="pf-eye"></i><i class="pf-eye"></i></div>
 
           <button class="hotspot" data-target="closet" style="left: 4%; top: 18%; width: 7%; height: 48%;" aria-label="Skříň"></button>
           <button class="hotspot" data-target="book" style="left: 17%; top: 34%; width: 8%; height: 8%;" aria-label="Kniha"></button>
@@ -39,11 +44,13 @@
 
         <!-- Vrstva pro tmu v pokoji -->
         <div id="darkness-overlay"></div>
+        <div id="flicker-overlay"></div>
 
         <!-- HUD zůstává pevně uvnitř rámu -->
         <div id="hud">
           <div class="hud-top">
             <span id="night-label">Noc 1</span>
+            <button id="music-btn" type="button" title="Hudba (M)" aria-label="Zapnout/vypnout hudbu">🔊</button>
             <span id="clock-label">00:00</span>
           </div>
 
@@ -81,6 +88,9 @@
               <li><b>Baterka (drž SHIFT):</b> posvítí na les. Nikdy nesviť, když slyšíš, že je něco u okna, hra okamžitě skončí.</li>
               <li><b>Energie:</b> baterka, lampička i zavřené okno ji spotřebovávají. Nejvíc baterka, pak lampička, nejméně zavřené okno. Když klesne na nulu, prohráváš. Zavřené okno otevřeš stejným tlačítkem. <b>Energie se mezi nocemi nedobíjí</b>, přenáší se do další noci.</li>
               <li><b>Hlad:</b> od druhé noci pomalu klesá. Když klesne na nulu, prohráváš. Na stole jsou marshmallows: <b>drž na nich stisknuté tlačítko myši 5 sekund</b>, dokud se kolečko u myši nenaplní. Teprve pak se hlad doplní o 10 %. Když pustíš dřív, nezískáš nic. Při jídle nehlídáš okno.</li>
+              <li><b>Pod postelí:</b> když se zpod postele ozve vrzání, klikni na lampičku a nech ji svítit asi 2,5 s, dokud to neustoupí. Jinak se to vyplazí a je konec. Pak lampičku zhasni, žere energii.</li>
+              <li><b>Postava v pentagramu:</b> když od okna odejdeš a světla zablikají, stojí uprostřed pentagramu někdo. Máš dvě sekundy na to, abys rozsvítila lampičku. Pak zmizí.</li>
+              <li><b>Topení (od Noci 3):</b> když v trubkách zaklepe, spočítej klepnutí. Pak klikej na topení stejně mockrát a chvíli počkej. Klepání zazní jen jednou. Při dvou chybách nebo po vypršení času je konec.</li>
             </ul>
             <button id="manual-close-btn" type="button">ZAVŘÍT KNIHU (ESC)</button>
           </div>
@@ -88,11 +98,30 @@
 
         <!-- Obrazovka konce hry / Jumpscare -->
         <div id="end-screen" class="hidden">
+          <div id="bed-scare" class="hidden"><div class="cs-eye left"></div><div class="cs-eye right"></div><div class="cs-teeth"></div></div>
           <img id="jumpscare-img" class="hidden" src="assets/Michaela.png" alt="" draggable="false" />
           <div id="jumpscare-visual">👁️👄👁️</div>
           <h2 id="end-title">KONEC HRY</h2>
           <p id="end-subtitle">Něco se dostalo dovnitř.</p>
           <button id="restart-btn">HRÁT ZNOVU</button>
+        </div>
+        <!-- Úvodní menu -->
+        <div id="start-screen">
+          <h1 id="game-title">3 NOCI U KAČI</h1>
+          <p class="start-sub">Hlídej okno. Přežij do tří do rána.</p>
+          <div class="menu-buttons">
+            <button id="btn-continue" class="menu-btn hidden" type="button">POKRAČOVAT</button>
+            <button id="btn-new" class="menu-btn" type="button">NOVÁ HRA</button>
+            <button id="btn-how" class="menu-btn" type="button">JAK HRÁT</button>
+          </div>
+          <p class="start-hint">Nejlíp se sluchátky a se zapnutým zvukem · M = hudba</p>
+        </div>
+
+        <!-- Titulky -->
+        <div id="credits" class="hidden">
+          <div id="credits-roll"></div>
+          <button id="credits-skip" type="button">PŘESKOČIT ▶</button>
+          <button id="credits-menu" class="hidden" type="button">DO MENU</button>
         </div>
       </div>
 

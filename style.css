@@ -420,7 +420,7 @@ body {
   position: absolute;
   inset: 0;
   background: rgba(5, 2, 8, 0.9);
-  z-index: 12;
+  z-index: 40;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -530,4 +530,411 @@ body {
   fill: none;
   stroke: #ffb0c4;
   stroke-dashoffset: 113.1;
+}
+
+/* --- HROZBA POD POSTELÍ --- */
+#bed-threat {
+  position: absolute;
+  left: 80.5%;
+  top: 71.8%;
+  width: 15.5%;
+  height: 7%;
+  z-index: 3;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+#bed-threat.active {
+  opacity: 1;
+}
+
+#bed-threat.hide {
+  display: none;
+}
+
+#bed-gap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 0;
+  background: radial-gradient(ellipse at 50% 0%, #000 55%, rgba(0, 0, 0, 0) 100%);
+}
+
+#bed-gap .eye {
+  position: absolute;
+  top: 38%;
+  width: 5px;
+  height: 5px;
+  background: #ff2a44;
+  box-shadow: 0 0 6px 2px rgba(255, 42, 68, 0.8);
+  opacity: 0;
+}
+
+#bed-gap .eye:nth-child(1) { left: 38%; }
+#bed-gap .eye:nth-child(2) { left: 54%; }
+
+#bed-threat.eyes .eye {
+  opacity: 1;
+  animation: eye-blink 3s infinite;
+}
+
+@keyframes eye-blink {
+  0%, 90%, 100% { opacity: 1; }
+  93% { opacity: 0; }
+}
+
+/* Volitelná kresba z assets/bed_threat.png (přes celý pokoj) */
+#bed-art {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Jumpscare zpod postele (celé nakreslené v CSS) */
+#bed-scare {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  overflow: hidden;
+  z-index: 1;
+  pointer-events: none;
+  animation:
+    shake 0.08s infinite,
+    scare-zoom 1.5s ease-in forwards;
+}
+
+#bed-scare.hidden {
+  display: none;
+}
+
+.cs-eye {
+  position: absolute;
+  top: 34%;
+  width: 14%;
+  height: 9%;
+  background: #ff1f3d;
+  box-shadow: 0 0 40px 12px rgba(255, 31, 61, 0.55);
+  clip-path: polygon(0 60%, 25% 0, 100% 20%, 80% 100%, 10% 100%);
+}
+
+.cs-eye::after {
+  content: "";
+  position: absolute;
+  left: 44%;
+  top: 12%;
+  width: 12%;
+  height: 76%;
+  background: #000;
+}
+
+.cs-eye.left { left: 27%; }
+.cs-eye.right { right: 27%; transform: scaleX(-1); }
+
+.cs-teeth {
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 60%;
+  height: 10%;
+  background:
+    linear-gradient(135deg, #e9e2d0 25%, transparent 25%) -9px 0,
+    linear-gradient(225deg, #e9e2d0 25%, transparent 25%) -9px 0;
+  background-size: 18px 18px;
+  background-repeat: repeat-x;
+  border-top: 6px solid #e9e2d0;
+}
+
+/* --- TLAČÍTKO HUDBY --- */
+#music-btn {
+  pointer-events: auto;
+  align-self: flex-start;
+  background: rgba(10, 7, 16, 0.75);
+  color: #f3ecfa;
+  border: 2px solid #8a73a1;
+  padding: 0 8px;
+  font-size: clamp(12px, 1.6vw, 18px);
+  line-height: 1.5;
+  cursor: pointer;
+}
+
+#music-btn:hover {
+  background: #2b1c42;
+}
+
+/* --- TOPENÍ (Noc 3) --- */
+#rad-glow {
+  position: absolute;
+  left: 41%;
+  top: 37%;
+  width: 18%;
+  height: 9%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 70, 40, 0.4), rgba(255, 70, 40, 0) 70%);
+  transition: opacity 0.3s;
+}
+
+#rad-glow.on {
+  opacity: 1;
+  animation: rad-pulse 1.1s ease-in-out infinite alternate;
+}
+
+@keyframes rad-pulse {
+  from { filter: brightness(0.7); }
+  to { filter: brightness(1.5); }
+}
+
+/* --- POSTAVA V PENTAGRAMU --- */
+#pent-figure {
+  position: absolute;
+  left: 46.2%;
+  top: 46%;
+  width: 7.6%;
+  height: 28%;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 0 6px rgba(255, 40, 60, 0.6));
+}
+
+#pent-figure.on {
+  opacity: 1;
+}
+
+#pent-figure.hide {
+  display: none;
+}
+
+.pf-head {
+  position: absolute;
+  left: 30%;
+  top: 0;
+  width: 40%;
+  aspect-ratio: 1;
+  background: #050308;
+  border-radius: 50%;
+}
+
+.pf-body {
+  position: absolute;
+  left: 8%;
+  right: 8%;
+  top: 28%;
+  bottom: 0;
+  background: #050308;
+  clip-path: polygon(28% 0, 72% 0, 100% 100%, 0 100%);
+}
+
+.pf-eye {
+  position: absolute;
+  top: 9%;
+  width: 4px;
+  height: 4px;
+  background: #ff2a44;
+  box-shadow: 0 0 5px 2px rgba(255, 42, 68, 0.9);
+}
+
+.pf-eye:nth-of-type(1) { left: 38%; }
+.pf-eye:nth-of-type(2) { left: 56%; }
+
+#pent-art {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  opacity: 0;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* blikání světel (celá herní plocha) */
+#flicker-overlay {
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+  z-index: 5;
+}
+
+#flicker-overlay.on {
+  animation: lights-flicker 0.55s steps(1) infinite;
+}
+
+@keyframes lights-flicker {
+  0%   { opacity: 0; }
+  8%   { opacity: 0.85; }
+  16%  { opacity: 0.1; }
+  28%  { opacity: 0.92; }
+  36%  { opacity: 0; }
+  52%  { opacity: 0.7; }
+  60%  { opacity: 0.05; }
+  76%  { opacity: 0.95; }
+  86%  { opacity: 0.2; }
+  100% { opacity: 0; }
+}
+
+/* --- ÚVODNÍ MENU --- */
+#start-screen {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  text-align: center;
+  background:
+    linear-gradient(rgba(5, 2, 8, 0.8), rgba(5, 2, 8, 0.94)),
+    url("assets/Room.png") center / cover no-repeat;
+  image-rendering: pixelated;
+}
+
+#start-screen.hidden {
+  display: none;
+}
+
+#game-title {
+  font-size: clamp(26px, 6vw, 64px);
+  letter-spacing: 3px;
+  color: #ff3b5c;
+  text-shadow: 3px 3px 0 #000, 0 0 22px rgba(255, 59, 92, 0.55);
+  animation: title-flicker 4s steps(1) infinite;
+}
+
+@keyframes title-flicker {
+  0%, 92%, 100% { opacity: 1; }
+  93% { opacity: 0.35; }
+  95% { opacity: 1; }
+  97% { opacity: 0.55; }
+}
+
+.start-sub {
+  font-size: clamp(12px, 1.8vw, 20px);
+  color: #cbb8dc;
+}
+
+.menu-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.menu-btn {
+  min-width: min(300px, 60vw);
+  background: #140d1f;
+  color: #f3ecfa;
+  border: 3px solid #cbb8dc;
+  padding: 8px 18px;
+  font-family: "Courier New", Courier, monospace;
+  font-weight: bold;
+  font-size: clamp(13px, 1.8vw, 20px);
+  cursor: pointer;
+  box-shadow: 4px 4px 0 #000;
+}
+
+.menu-btn:hover {
+  background: #2b1c42;
+}
+
+.menu-btn.hidden {
+  display: none;
+}
+
+.start-hint {
+  font-size: clamp(10px, 1.3vw, 14px);
+  color: #8a73a1;
+  margin-top: 6px;
+}
+
+/* --- TITULKY --- */
+#credits {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: #000;
+  overflow: hidden;
+}
+
+#credits.hidden {
+  display: none;
+}
+
+#credits-roll {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  padding: 0 6%;
+  text-align: center;
+  will-change: transform;
+}
+
+.credit-row {
+  margin-bottom: 22px;
+}
+
+.credit-row.gap {
+  height: 30px;
+  margin: 0;
+}
+
+.credit-head {
+  font-size: clamp(11px, 1.5vw, 17px);
+  letter-spacing: 2px;
+  color: #8a73a1;
+}
+
+.credit-name {
+  margin-top: 4px;
+  font-size: clamp(16px, 2.6vw, 30px);
+  color: #f3ecfa;
+}
+
+.credit-row.final .credit-head {
+  font-size: clamp(18px, 3vw, 34px);
+  letter-spacing: 1px;
+  color: #ff9ecb;
+}
+
+#credits-skip,
+#credits-menu {
+  position: absolute;
+  right: 4%;
+  bottom: 6%;
+  background: #140d1f;
+  color: #f3ecfa;
+  border: 3px solid #cbb8dc;
+  padding: 6px 14px;
+  font-family: "Courier New", Courier, monospace;
+  font-weight: bold;
+  font-size: clamp(11px, 1.4vw, 16px);
+  cursor: pointer;
+  box-shadow: 3px 3px 0 #000;
+  z-index: 2;
+}
+
+#credits-menu {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+#credits-skip.hidden,
+#credits-menu.hidden {
+  display: none;
 }
